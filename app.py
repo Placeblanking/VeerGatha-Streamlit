@@ -1,8 +1,6 @@
 import streamlit as st
 from gtts import gTTS
-from pydub import AudioSegment
 from io import BytesIO
-from IPython.display import Audio, display
 
 # ---------- STORIES ----------
 stories = {
@@ -47,19 +45,15 @@ hero_choice = st.selectbox("Choose Hero:", ["Shivaji Maharaj", "Sambhaji Maharaj
 lang_choice = "en"
 
 if st.button("Generate Audiobook"):
-    episodes = stories[hero_choice]
-    final_audio = AudioSegment.silent(duration=500)
+    final_audio = BytesIO()
     
-    for ep in episodes:
+    # Combine all episodes into one MP3
+    for ep in stories[hero_choice]:
         tts = gTTS(text=ep, lang=lang_choice, slow=False)
-        buf = BytesIO()
-        tts.write_to_fp(buf)
-        buf.seek(0)
-        ep_audio = AudioSegment.from_file(buf, format="mp3")
-        final_audio += ep_audio + AudioSegment.silent(duration=1000)
+        tts.write_to_fp(final_audio)
+        final_audio.write(b"\n")  # optional small pause between episodes
     
-    out_file = f"{hero_choice.replace(' ', '_')}_{lang_choice}.mp3"
-    final_audio.export(out_file, format="mp3")
+    final_audio.seek(0)
     
-    st.audio(out_file, format="audio/mp3")
+    st.audio(final_audio, format="audio/mp3")
     st.success("✅ Audiobook generated!")
